@@ -2,7 +2,7 @@
 
 A reproducible way to measure Afaan Oromo speech recognition. It runs ASR models on frozen test sets and scores them with a Qubee-safe text normalizer, so every model is judged by the same rules.
 
-Part of Mahder AI's Quarter 2 work (Phase A: evaluation harness and zero-shot baselines). Current results are in [`results/phase_a/SUMMARY.md`](results/phase_a/SUMMARY.md).
+Part of Mahder AI's Quarter 2 work (Phase A: evaluation harness and zero-shot baselines). Current results are in [`results/phase_a/SUMMARY.md`](results/SUMMARY.md).
 
 ## What it does
 
