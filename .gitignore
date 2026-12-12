@@ -22,3 +22,4 @@ data/audio/
 results/phase_a/smoke/
 *.zip
 phase_a_experiment_backup/
+result/
