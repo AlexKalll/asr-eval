@@ -23,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from compare_normalizers import compare_predictions  # noqa: E402
-from data.manifest import compute_sha256  # noqa: E402
-from eval.normalizer import NORMALIZERS  # noqa: E402
-from models import MODEL_REGISTRY  # noqa: E402
+from compare_normalizers import compare_predictions  
+from data.manifest import compute_sha256  
+from eval.normalizer import NORMALIZERS  
+from models import MODEL_REGISTRY  
 
 DEFAULT_MODELS: list[str] = [k for k in MODEL_REGISTRY if "/" not in k]
 DATASETS: tuple[str, ...] = ("sagalee", "waxal")

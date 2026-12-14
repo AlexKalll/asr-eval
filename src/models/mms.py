@@ -16,6 +16,7 @@ class MMSAdapter(BaseASRAdapter):
         self.processor.tokenizer.set_target_lang(target_lang)
         self.model = Wav2Vec2ForCTC.from_pretrained(model_id)
         self.model.load_adapter(target_lang)  # pyrefly: ignore[bad-argument-type]
+        # pyrefly: ignore[bad-argument-type]
         self.model.to(device)
         self.model.eval()
 
