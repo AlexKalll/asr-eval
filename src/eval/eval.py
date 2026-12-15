@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -17,7 +18,7 @@ except ModuleNotFoundError as exc:
     from normalizer import NORMALIZER_VERSION, NORMALIZERS, removed_chars  # pyrefly: ignore[missing-import]
 
 REQUIRED_KEYS = {"id", "reference", "hypothesis"}
-SLICE_KEYS = ("dialect", "condition")
+SLICE_KEYS = ("dialect", "condition", "speaker_id")
 
 
 def load_and_validate_predictions(pred_path: Path) -> list[dict]:
@@ -172,7 +173,11 @@ def render_markdown_report(report: dict, pred_path: Path) -> str:
         ]
     )
 
-    for key, label in (("dialect", "By Dialect"), ("condition", "By Condition")):
+    for key, label in (
+        ("dialect", "By Dialect"),
+        ("condition", "By Condition"),
+        ("speaker_id", "By Speaker"),
+    ):
         if report["slices"].get(key):
             lines.extend(_format_slice_table(label, report["slices"][key]))
 
@@ -196,11 +201,29 @@ def render_markdown_report(report: dict, pred_path: Path) -> str:
     return "\n".join(lines)
 
 
+def _load_manifest_index(manifest_path: Path) -> tuple[dict[str, dict], str]:
+    if not manifest_path.exists():
+        raise FileNotFoundError(f"Manifest file not found: {manifest_path}")
+    h = hashlib.sha256()
+    index: dict[str, dict] = {}
+    with manifest_path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    for line in manifest_path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        rec = json.loads(stripped)
+        index[str(rec["id"]).strip()] = rec
+    return index, h.hexdigest()
+
+
 def evaluate(
     pred_path: Path,
     out_dir: Path,
     keep_digits: bool = True,
     normalizer_name: str = "headline",
+    manifest_path: Path | None = None,
 ) -> dict:
     """Evaluate a predictions JSONL file and write metrics.json and report.md."""
     if normalizer_name not in NORMALIZERS:
@@ -209,6 +232,28 @@ def evaluate(
         )
     norm_fn = NORMALIZERS[normalizer_name]
     records = load_and_validate_predictions(pred_path)
+
+    manifest_sha256: str | None = None
+    ignored_extra_preds = 0
+    if manifest_path is not None:
+        manifest_index, manifest_sha256 = _load_manifest_index(manifest_path)
+        pred_ids = {rec["id"] for rec in records}
+        missing_preds = sorted(set(manifest_index) - pred_ids)
+        if missing_preds:
+            raise ValueError(
+                f"{pred_path}: missing predictions for {len(missing_preds)} manifest ID(s), "
+                f"e.g. {missing_preds[:5]}"
+            )
+        filtered: list[dict] = []
+        for rec in records:
+            m_rec = manifest_index.get(rec["id"])
+            if m_rec is None:
+                ignored_extra_preds += 1
+                continue
+            if "speaker_id" not in rec and "speaker_id" in m_rec:
+                rec["speaker_id"] = m_rec["speaker_id"]
+            filtered.append(rec)
+        records = filtered
 
     refs: list[str] = []
     hyps: list[str] = []
@@ -239,6 +284,7 @@ def evaluate(
             missing_duration += 1
         dialect = _slice_value(rec, "dialect")
         condition = _slice_value(rec, "condition")
+        speaker_id = _slice_value(rec, "speaker_id")
 
         refs.append(ref_n)
         hyps.append(hyp_n)
@@ -269,7 +315,11 @@ def evaluate(
             }
         )
 
-        for key, val in (("dialect", dialect), ("condition", condition)):
+        for key, val in (
+            ("dialect", dialect),
+            ("condition", condition),
+            ("speaker_id", speaker_id),
+        ):
             slices[key][val]["refs"].append(ref_n)
             slices[key][val]["hyps"].append(hyp_n)
             slices[key][val]["durations"].append(dur)
@@ -289,6 +339,8 @@ def evaluate(
     report = {
         "normalizer": normalizer_name,
         "normalizer_version": NORMALIZER_VERSION,
+        "manifest_sha256": manifest_sha256,
+        "n_ignored_extra_preds": ignored_extra_preds,
         "keep_digits": keep_digits,
         "n_skipped_empty_ref": skipped_empty_ref,
         "n_missing_duration": missing_duration,
@@ -345,12 +397,19 @@ def main() -> None:
         default="headline",
         help="Normalizer to apply before scoring (default: headline).",
     )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help="Optional manifest JSONL to filter scored IDs and record manifest_sha256.",
+    )
     args = parser.parse_args()
     evaluate(
         args.preds,
         args.out,
         keep_digits=not args.drop_digits,
         normalizer_name=args.normalizer,
+        manifest_path=args.manifest,
     )
 
 

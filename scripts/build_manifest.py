@@ -1,6 +1,7 @@
 """Download and freeze Sagalee and WAXAL Afaan Oromo test manifests."""
 
 import argparse
+import csv
 import io
 import json
 import os
@@ -15,7 +16,12 @@ import numpy as np
 import soundfile as sf
 from tqdm import tqdm
 
-from data.manifest import build_and_validate, validate_manifest, write_checksums
+from data.manifest import (
+    build_and_validate,
+    compute_sha256,
+    validate_manifest,
+    write_checksums,
+)
 
 REPO_ROOT = Path(".")
 DEFAULT_AUDIO_DIR = REPO_ROOT / "data" / "audio"
@@ -113,6 +119,86 @@ def build_dataset_manifest(name: str, limit: int | None = None) -> Path:
     return out_manifest
 
 
+def load_exclusions(exclusions_path: Path) -> list[str]:
+    """Load excluded utterance IDs from CSV and fail on empty/duplicate IDs."""
+    if not exclusions_path.exists():
+        raise FileNotFoundError(f"Exclusions file not found: {exclusions_path}")
+    ids: list[str] = []
+    with exclusions_path.open("r", encoding="utf-8", newline="") as fh:
+        reader = csv.DictReader(fh)
+        if not reader.fieldnames or "id" not in reader.fieldnames:
+            raise ValueError(f"{exclusions_path}: CSV must contain an 'id' column")
+        for row in reader:
+            utt_id = (row.get("id") or "").strip()
+            if not utt_id:
+                raise ValueError(f"{exclusions_path}: empty 'id' in exclusions CSV")
+            if utt_id in ids:
+                raise ValueError(f"{exclusions_path}: duplicate 'id' {utt_id!r}")
+            ids.append(utt_id)
+    return ids
+
+
+def build_v2_manifest(
+    v1_manifest: Path,
+    out_path: Path,
+    exclusions_path: Path | None = None,
+    repo_root: Path = REPO_ROOT,
+) -> Path:
+    """Create a v2 manifest from v1, applying exclusions and writing a sidecar JSON."""
+    if out_path.exists():
+        raise FileExistsError(f"Refusing to overwrite existing manifest: {out_path}")
+    if not v1_manifest.exists():
+        raise FileNotFoundError(f"Parent v1 manifest not found: {v1_manifest}")
+
+    excluded_ids: list[str] = load_exclusions(exclusions_path) if exclusions_path else []
+    excluded_set = set(excluded_ids)
+
+    v1_records = [
+        json.loads(line)
+        for line in v1_manifest.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    source_ids = {str(r["id"]) for r in v1_records}
+    unknown = sorted(excluded_set - source_ids)
+    if unknown:
+        raise ValueError(
+            f"Excluded ID(s) not found in {v1_manifest}: {unknown}"
+        )
+
+    kept_records = [r for r in v1_records if str(r["id"]) not in excluded_set]
+    n_excluded = len(v1_records) - len(kept_records)
+    if n_excluded != len(excluded_ids):
+        raise ValueError(
+            f"Excluded count mismatch: removed {n_excluded}, expected {len(excluded_ids)}"
+        )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_lines = [json.dumps(r, ensure_ascii=False) for r in kept_records]
+    out_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
+    new_sha = compute_sha256(out_path)
+    total_hours = round(sum(float(r.get("duration_sec", 0.0)) for r in kept_records) / 3600.0, 4)
+    sidecar = {
+        "manifest_version": "v2",
+        "parent_manifest": v1_manifest.as_posix(),
+        "parent_manifest_sha256": compute_sha256(v1_manifest),
+        "exclusions_file": exclusions_path.as_posix() if exclusions_path else None,
+        "exclusions_file_sha256": compute_sha256(exclusions_path) if exclusions_path else None,
+        "n_excluded": n_excluded,
+        "n_utterances": len(kept_records),
+        "total_hours": total_hours,
+        "sha256": new_sha,
+    }
+    sidecar_path = out_path.with_suffix(".meta.json")
+    sidecar_path.write_text(
+        json.dumps(sidecar, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(f"Wrote {len(kept_records)} utterances ({total_hours:.4f}h) to {out_path}")
+    print(f"Sidecar: {sidecar_path}")
+    print(f"SHA-256 ({out_path.name}): {new_sha}")
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Build and validate frozen Phase A test manifests."
@@ -129,7 +215,26 @@ def main() -> None:
         default=None,
         help="Optional utterance limit for testing.",
     )
+    parser.add_argument(
+        "--exclusions",
+        type=Path,
+        default=None,
+        help="Optional CSV of utterance IDs to exclude when building v2 manifest.",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Output manifest path (for v2 builds; fails if file already exists).",
+    )
     args = parser.parse_args()
+
+    if args.out is not None:
+        if args.dataset == "all":
+            parser.error("--out requires a single --dataset (sagalee or waxal)")
+        v1_path = DEFAULT_MANIFEST_DIR / DATASET_CONFIGS[args.dataset]["manifest_name"]
+        build_v2_manifest(v1_path, args.out, exclusions_path=args.exclusions)
+        return
 
     targets = ["sagalee", "waxal"] if args.dataset == "all" else [args.dataset]
     manifests = [build_dataset_manifest(name, limit=args.limit) for name in targets]
