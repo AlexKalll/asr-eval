@@ -3,9 +3,9 @@
   "parent_manifest": "data/manifests/waxal_test_manifest.jsonl",
   "parent_manifest_sha256": "8a823c197592d001ed4156d40d33fbae9dc0f620528f805678844cd6dde527e3",
   "exclusions_file": "data/exclusions/waxal_test_exclusions.csv",
-  "exclusions_file_sha256": "740731bd7e8dd18445a28f5dd7426f0e4c62ed1ff5f01be5c9779f67430b46e1",
-  "n_excluded": 17,
-  "n_utterances": 3765,
-  "total_hours": 18.1773,
-  "sha256": "36765315990baabdd4ae6cd5df32f67cec7cd04fe8ed09076400277746f791dd"
+  "exclusions_file_sha256": "308361d737936d1e15b31d7db7a9307e71e96988c380882ec82babcab3d27a1d",
+  "n_excluded": 9,
+  "n_utterances": 3773,
+  "total_hours": 18.2243,
+  "sha256": "b925aaf0f93f60a1bd1507d52296e929ac79ec73f84b4a4938f23c48bcd2ed87"
 }

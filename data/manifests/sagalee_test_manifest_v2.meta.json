@@ -2,10 +2,10 @@
   "manifest_version": "v2",
   "parent_manifest": "data/manifests/sagalee_test_manifest.jsonl",
   "parent_manifest_sha256": "32131b3951ad75858ee5c10eb59b346c4a4f326840600d3cef9836fa541d3226",
-  "exclusions_file": null,
-  "exclusions_file_sha256": null,
-  "n_excluded": 0,
-  "n_utterances": 1178,
-  "total_hours": 2.4089,
-  "sha256": "32131b3951ad75858ee5c10eb59b346c4a4f326840600d3cef9836fa541d3226"
+  "exclusions_file": "data/exclusions/sagalee_test_exclusions.csv",
+  "exclusions_file_sha256": "16357b297cd5f4774861a51b9944f8ef596f2b0abf7a55ff0af8e4318a0302d1",
+  "n_excluded": 1,
+  "n_utterances": 1177,
+  "total_hours": 2.4083,
+  "sha256": "692b78e39bf5195e7f32286b00fb2a39ff56049e2b733c6ede7038c1c7bc7434"
 }
