@@ -18,24 +18,32 @@ def resolve_device(device_arg: str) -> str:
     return device_arg
 
 
-def load_completed_ids(out_path: Path) -> set[str]:
-    """Load already-transcribed utterance IDs; skip an unparseable final line."""
+def load_completed_ids(out_path: Path, *, repair_tail: bool = False) -> set[str]:
+    """Load completed IDs and optionally prepare an interrupted file for append."""
     if not out_path.exists():
         return set()
     completed: set[str] = set()
-    lines = out_path.read_text(encoding="utf-8").splitlines()
+    lines = out_path.read_bytes().splitlines(keepends=True)
+    offset = 0
     for idx, line in enumerate(lines):
+        offset += len(line)
         stripped = line.strip()
         if not stripped:
             continue
         try:
-            rec = json.loads(stripped)
-        except json.JSONDecodeError:
+            rec = json.loads(stripped.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
             if idx == len(lines) - 1:
-                continue
+                if repair_tail:
+                    with out_path.open("r+b") as out_fh:
+                        out_fh.truncate(offset - len(line))
+                return completed
             raise
         if "id" in rec:
             completed.add(str(rec["id"]))
+    if repair_tail and lines and not lines[-1].endswith(b"\n"):
+        with out_path.open("ab") as out_fh:
+            out_fh.write(b"\n")
     return completed
 
 
@@ -58,7 +66,7 @@ def run_inference(
     if limit is not None:
         records = records[:limit]
 
-    completed_ids = load_completed_ids(out_path)
+    completed_ids = load_completed_ids(out_path, repair_tail=True)
     pending = [r for r in records if str(r["id"]) not in completed_ids]
 
     if not pending:
@@ -76,6 +84,10 @@ def run_inference(
             batch_recs = pending[start : start + batch_size]
             batch_audio = [load_audio(r["audio_path"], target_sr=16000) for r in batch_recs]
             outputs = adapter.transcribe_with_metadata(batch_audio)
+            if len(outputs) != len(batch_recs):
+                raise ValueError(
+                    f"Adapter returned {len(outputs)} predictions for {len(batch_recs)} utterances"
+                )
 
             for rec, pred in zip(batch_recs, outputs):
                 out_record = {

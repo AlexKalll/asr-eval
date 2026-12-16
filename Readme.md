@@ -138,6 +138,25 @@ python scripts/run_baseline.py --help
 
 to see available options.
 
+## Evaluate Snapwre Afaan Oromoo Speech
+
+The Snapwre runner uses the published `train`, `validation`, and `test` splits. It reports the official test score alongside the full-corpus score and the remaining per-split scores. The full-corpus score includes `train`.
+
+From the repository root, activate the environment and use the Hugging Face cache that holds your model weights. The Sunbird checkpoint requires an authenticated account with access to the model.
+
+```bash
+source .venv/bin/activate
+export ASR_STORAGE="$HOME/asr-eval-data"
+export HF_HOME="$ASR_STORAGE/huggingface"
+export TMPDIR="$ASR_STORAGE/tmp"
+mkdir -p "$TMPDIR"
+
+python scripts/run_snapwre_eval.py --audit-only
+python -u scripts/run_snapwre_eval.py
+```
+
+The audit downloads only `metadata.csv` and records speaker and prompt overlaps. The full run downloads audio, validates the manifests, and runs one model per GPU on two visible CUDA devices. Read `~/asr-eval-data/snapwre-orm/SUMMARY.md` for results and `runs/<model>/run.log` within that directory for individual logs. Rerun with the same output directory and settings to resume. Use a new `--out` directory for changed settings.
+
 ## Predictions format
 
 Predictions are stored as JSON Lines (`.jsonl`), with one JSON object per utterance.

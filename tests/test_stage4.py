@@ -75,6 +75,18 @@ def test_load_completed_ids_skips_corrupt_final_line(tmp_path: Path):
     assert load_completed_ids(out_path) == {"u0"}
 
 
+def test_inference_repairs_truncated_utf8_before_appending(tmp_path: Path):
+    manifest = _make_manifest(tmp_path, n=2)
+    out_path = tmp_path / "predictions.jsonl"
+    cached = {"id": "u0", "reference": "Har'a 0", "hypothesis": "cached"}
+    out_path.write_bytes(json.dumps(cached).encode("utf-8") + b'\n{"id":"u1","hypothesis":"\xe2')
+
+    assert run_inference(_DummyAdapter(), manifest, out_path) == 1
+    records = [json.loads(line) for line in out_path.read_text(encoding="utf-8").splitlines()]
+    assert records[0] == cached
+    assert [record["id"] for record in records] == ["u0", "u1"]
+
+
 def test_model_registry_groups():
     assert MODEL_REGISTRY["ethio-asr"][2] == "supervised_waxal"
     assert MODEL_REGISTRY["mms"][2] == "general"
