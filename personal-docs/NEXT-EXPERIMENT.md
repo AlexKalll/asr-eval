@@ -1,6 +1,6 @@
 # Next experiment: Meta Omnilingual ASR
 
-**Status:** planned. The model has not been scored on our test sets.
+**Status:** completed on 2026-12-20. See the [run record](WORK-LOG.md#2026-12-20--meta-omnilingual-asr-ctc-300m-v2) and the [draft PR](pr-drafts/OMNILINGUAL-CTC-300M-V2.md).
 
 **Question:** How does a broadly multilingual model compare with the two Ethio-ASR checkpoints on the same Afaan Oromo speech?
 
