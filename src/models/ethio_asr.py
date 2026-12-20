@@ -1,4 +1,6 @@
-"""Wav2Vec2-BERT CTC adapter for badrex/Ethio-ASR-oromo."""
+"""Wav2Vec2-BERT CTC adapters for the Ethio-ASR checkpoints."""
+
+import re
 
 import numpy as np
 import torch
@@ -10,10 +12,10 @@ from models.base import BaseASRAdapter
 class EthioASRAdapter(BaseASRAdapter):
     """Wav2Vec2-BERT CTC adapter for badrex/Ethio-ASR-oromo."""
 
-    def __init__(self, model_id: str, device: str) -> None:
+    def __init__(self, model_id: str, device: str, revision: str | None = None) -> None:
         self.device = device
-        self.processor = AutoProcessor.from_pretrained(model_id)
-        self.model = AutoModelForCTC.from_pretrained(model_id).to(device)
+        self.processor = AutoProcessor.from_pretrained(model_id, revision=revision)
+        self.model = AutoModelForCTC.from_pretrained(model_id, revision=revision).to(device)
         self.model.eval()
 
     def transcribe(self, batch_audio: list[np.ndarray]) -> list[str]:
@@ -31,3 +33,12 @@ class EthioASRAdapter(BaseASRAdapter):
         pred_ids = torch.argmax(logits, dim=-1)
         texts = self.processor.batch_decode(pred_ids)
         return [t.strip() for t in texts]
+
+
+class EthioASRMultilingualAdapter(EthioASRAdapter):
+    """Remove the checkpoint's language ID prefix from its transcription."""
+
+    LANGUAGE_PREFIX = re.compile(r"^\[(?:amh|tir|orm|sid|wal)\]\s*", re.IGNORECASE)
+
+    def transcribe(self, batch_audio: list[np.ndarray]) -> list[str]:
+        return [self.LANGUAGE_PREFIX.sub("", text) for text in super().transcribe(batch_audio)]
