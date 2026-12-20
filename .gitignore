@@ -1,5 +1,6 @@
 # Virtual environments & packaging
 .venv/
+.venv-omni/
 *.egg-info/
 .env
 
