@@ -1,6 +1,6 @@
 # Public Afaan Oromo speech data: survey and fine-tuning plan
 
-**Checked:** 2026-12-21. This is a metadata/card survey; new sources below have not yet been downloaded or overlap-audited. Counts, durations, and licenses are publisher/Hugging Face claims unless noted otherwise.
+**Checked:** 2026-12-21. Counts, durations, and licenses are publisher/Hugging Face claims unless noted otherwise. New local source files are pinned and organized under the Git-ignored `data/audio/source/`; they have not yet been overlap-audited or used for training.
 
 ## Bottom line
 
@@ -25,6 +25,29 @@ The main constraints are **domain coverage, source duplication, and licenses**, 
 - [LesanAI/Horn-ASR](https://huggingface.co/datasets/LesanAI/Horn-ASR), config `om`: **1,000 Oromo rows**, only a `test` split, with speaker, dialect, and domain metadata. CC-BY-SA-4.0. Possible additional held-out evaluation set; source overlap is not checked.
 - FLEURS `om_et` validation/test can supplement evaluation, but its 19/41-row splits are very small.
 
+## Sources and platforms from the follow-up
+
+- [OpenSLR SLR157 — Sagalee](https://openslr.org/157/): the publisher offers a 10 GB `sagalee.7z` archive containing speech and transcripts under CC-BY-NC-4.0. This is the same Sagalee corpus already present as pinned full Parquet in local `data/audio/source/sagalee/`; do not add a second copy.
+- [Dataset.ET — Afaan Oromoo Speech](https://dataset.et/dataset/afaan-oromoo-speech-v0-1-0): confirms 9.8 hours, 3,594 recordings, 74 speakers/contributors, and CC-BY-4.0. The pinned source is already in `data/audio/source/dataset-et/`.
+- [Mendeley: Afaan Oromo Text to Speech Synthesis](https://data.mendeley.com/datasets/mpy85ns82z/1): the publisher reports 8,076 clips, about 17 hours, one male reader, 22.05 kHz mono PCM, original and normalized transcripts, and CC-BY-4.0. A matching-count Hugging Face mirror is now locally pinned under `data/audio/source/mendeley-oromo-tts/`. It may supplement ASR training, but the single speaker and TTS/read domain make it unsuitable as the main generalization source.
+- [Mendeley: Afaan Oromoo Text-to-Speech Dataset](https://data.mendeley.com/datasets/hnvkvj589y/1): the publisher reports 1,224 clips / 3 h 11 min, four named volunteers, recordings with some background noise, and CC-BY-4.0. It may add a small multi-voice supplement. The page's public file tree did not load in the fetched view, and we have not downloaded or confirmed its audio/transcript file layout.
+- [Addis AI open-source portal](https://addisassistant.com/open-source): useful index to public models and datasets. Its [Sagalee](https://huggingface.co/datasets/b1n1yam/Sagalee) entry is explicitly duplicated from `turiabu/Sagalee`. Its [Waxal Oromo TTS merged dataset](https://huggingface.co/datasets/b1n1yam/waxal-orm-tts-merged) exposes `source_dataset=google/WaxalNLP`, `source_config=orm_asr`, and `source_split=train`; treat it as WAXAL-derived rather than independent. The page reports 122k rows, a 151 GB repository, and CC-BY-SA-4.0; it was not downloaded because the project already has the pinned WAXAL v2.0 source.
+- Addis AI also publishes [Addis Scribe Streaming for Oromo](https://huggingface.co/addisai/addis-scribe-oromo-streaming), a **model, not a dataset**, based on a 0.6B Nemotron streaming ASR model. Its card reports 21.1% WER on its 150-clip WAXAL benchmark and claims those clips were excluded from training. The model is OpenMDW-1.1 licensed; check its benchmark clip IDs against this repository's WAXAL test before using it as an independent comparison. This is a useful checkpoint candidate, subject to checking the license and local inference requirements.
+- [Official Sagalee GitHub repository](https://github.com/turinaf/Sagalee): contains preparation/training recipes; the audio source is still the OpenSLR/Hugging Face corpus, not a separate dataset.
+- Searches of [Zenodo](https://zenodo.org/search?q=Afaan%20Oromo%20speech) and [Kaggle](https://www.kaggle.com/datasets?search=afaan%20oromo%20speech) did not surface a verifiable new Oromo ASR package in the accessible results. Kaggle's search view is JavaScript-rendered. The [LDC catalog](https://catalog.ldc.upenn.edu/search?search=Oromo) was under maintenance during this check, so no LDC claim is made.
+
+## Afrivoice scripted-to-unscripted plan
+
+The proposed workflow is sound as **bootstrap/pseudo-labeling**, with one important refinement: use every row with a genuine transcript as supervised ASR data, not only the scripted subset. The Afrivoice Ethiopia card distinguishes scripted rows (`script`) from unscripted/expert rows (`transcription`, which can be null). It reports Oromo scripted speech (111.93 h), unscripted transcribed speech (80.44 h), expert transcribed speech (29.88 h), and a much larger additional untranscribed pool.
+
+Recommended procedure:
+
+1. Train on scripted plus already human-transcribed unscripted/expert rows, after checking transcript/audio alignment and creating speaker-disjoint train/dev/test splits.
+2. Run inference only on untranscribed unscripted rows. Treat these outputs as pseudo-labels, confidence-filter them, and manually review a sample (or all training candidates where possible) before recycling them into training.
+3. Keep held-out speakers and all evaluation audio out of both fine-tuning and pseudo-label selection. Because WAXAL's Oromo data is credited to Digital Umuganda and the Professor card flags possible common Afrivoice provenance, do not treat WAXAL test results as independent after training on Afrivoice-derived material.
+
+The original [Afrivoice Ethiopia repository](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia) asks users to sign in and accept its access conditions. We have not accepted those conditions or downloaded its contents.
+
 ## Related releases: treat as one source family until proven otherwise
 
 - [Digital Umuganda Afrivoice Ethiopia](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia) is the upstream source identified by the other cards. Its repository requires signing in and accepting access conditions. The card reports Oromo scripted audio (111.93 h), unscripted transcribed audio (80.44 h), and expert transcribed audio (29.88 h); these figures total about 222.25 transcribed hours, while it also reports a much larger untranscribed pool.
@@ -36,7 +59,7 @@ The main constraints are **domain coverage, source duplication, and licenses**, 
 
 - [KYAGABA/oromo_cleaned_dataset](https://huggingface.co/datasets/KYAGABA/oromo_cleaned_dataset): 50,214 rows, 130 speakers, train/validation/test, and 10.2 GB. The README is empty; source and license are not documented. Displayed durations range from 0.38 to 349 seconds, so it also needs duration/audio quality filtering.
 - [KYAGABA/afaan_oromo_dataset_final](https://huggingface.co/datasets/KYAGABA/afaan_oromo_dataset_final): 4,925 train-only rows, 1.44 GB, with no useful dataset card, provenance, or license.
-- [b1n1yam/afaan-oromo-tts](https://huggingface.co/datasets/b1n1yam/afaan-oromo-tts): 8,076 rows / 2.7 GB, one speaker, TTS-oriented, and no clearly stated license or provenance. Not a general multi-speaker ASR set as currently documented.
+- [b1n1yam/afaan-oromo-tts](https://huggingface.co/datasets/b1n1yam/afaan-oromo-tts): 8,076 rows / 2.7 GB, one speaker, TTS-oriented. Its likely original is the Mendeley dataset above, whose page gives CC-BY-4.0; this mirror-to-source identity has not been hash-verified. Not a general multi-speaker ASR set.
 - [Oromo Music Speech Recognition Corpus](https://huggingface.co/datasets/eyob7/oromo-music-speech-recognition-corpus): 120 rows / 44 MB, music/lyrics domain, license `other`; full preparation and terms are negotiated. Only consider for a separate singing/music task.
 - Hugging Face search also returns mirrors of Sagalee, text-only Oromo corpora, empty audio repos, and broader multilingual datasets. Do not count a mirror as a new speech source without comparing source revisions and audio.
 - Common Voice Oromo was not confirmed in this survey. The prior Hub API check returned 401, and the `om` audio-filter listing did not surface a Common Voice repo; this does not establish that no official download exists. Check Mozilla's current release catalog/access flow separately.
@@ -45,8 +68,8 @@ The main constraints are **domain coverage, source duplication, and licenses**, 
 ## Recommended next work
 
 1. Decide whether commercial use is required. Sagalee is CC-BY-NC-4.0; AfriSwitch is CC-BY-NC-SA-4.0. WAXAL and Open Bible carry share-alike terms. Record source-level attribution/terms before choosing a distributable model or dataset.
-2. Pin source revisions for WAXAL, Sagalee, Dataset.ET, Open Bible Oromo, and FLEURS `om_et`. Record transcript/audio counts, hours by split, speaker counts, domains, and duration outliers.
-3. Run the existing exact-text/decoded-PCM audit over each new source against the four already audited corpora. Also check near-duplicates, speaker IDs, and train/dev/test leakage within each new source. Start with Open Bible and the Afrivoice/Badrex family.
+2. Open Bible Oromo, Mendeley 17-hour TTS, and FLEURS `om_et` are pinned locally under `data/audio/source/` with source-specific `SOURCE.md` notes. Inspect their rows, hours by split, speakers, domains, and duration outliers before training; decide separately whether to obtain the 3-hour Mendeley package.
+3. Run the exact-text/decoded-PCM audit over each new source against the four already audited corpora. Also check near-duplicates, speaker IDs, and train/dev/test leakage within each new source. Start with Open Bible and the Mendeley/Bible text overlap, then investigate the Afrivoice/Badrex family after access is accepted.
 4. Keep tests out of training and tuning. Preserve the existing benchmark test sources. Add Open Bible test, AfriVox, AfriSwitch, and Lesan Horn as separate domain evaluations after checking overlap.
 5. For a first fine-tune, use only vetted train splits and construct a source/domain-balanced manifest. Keep dev sets for model selection and report read speech, image-prompted speech, and in-the-wild/code-switched results separately.
 
@@ -54,4 +77,5 @@ The main constraints are **domain coverage, source duplication, and licenses**, 
 
 - [Hugging Face audio datasets tagged Oromo (`om`)](https://huggingface.co/datasets?language=language%3Aom&modality=modality%3Aaudio)
 - [Hugging Face dataset search: Oromo](https://huggingface.co/datasets?search=Oromo)
+- [OpenSLR SLR157](https://openslr.org/157/), [Dataset.ET](https://dataset.et/dataset/afaan-oromoo-speech-v0-1-0), [Mendeley 17-hour TTS](https://data.mendeley.com/datasets/mpy85ns82z/1), [Mendeley 3-hour TTS](https://data.mendeley.com/datasets/hnvkvj589y/1), [Addis AI](https://addisassistant.com/open-source), and the official [Sagalee GitHub](https://github.com/turinaf/Sagalee) links supplied/checked for this follow-up.
 - Dataset cards linked inline above; inspected on 2026-12-21.
