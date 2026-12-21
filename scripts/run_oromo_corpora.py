@@ -100,7 +100,7 @@ def inference(decode, rows, audio_root, batch_size):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=(*ETHIO, "omni-ctc-300m-v2"), required=True)
-    parser.add_argument("--data", type=Path, default=ROOT / "result" / "oromo-corpora")
+    parser.add_argument("--data", type=Path, default=ROOT / "data" / "audio" / "external")
     parser.add_argument("--out", type=Path, default=ROOT / "result" / "oromo-corpora-scores")
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--device", default="cuda:0")

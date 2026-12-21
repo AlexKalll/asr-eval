@@ -9,3 +9,5 @@ soundfile
 librosa
 tqdm
 numpy
+pyarrow
+soxr

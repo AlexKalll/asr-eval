@@ -124,7 +124,7 @@ def prepare(dataset: str, out: Path, ffmpeg: str, local: Path | None = None) -> 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=ROOT / "result" / "oromo-corpora")
+    parser.add_argument("--out", type=Path, default=ROOT / "data" / "audio" / "external")
     parser.add_argument("--dataset", choices=tuple(SOURCES), action="append")
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--local", type=Path, help="Read pinned source files with their published basenames")
