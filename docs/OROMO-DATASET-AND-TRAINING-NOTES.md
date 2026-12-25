@@ -4,7 +4,7 @@
 
 ## 0. What is downloaded, and where
 
-There are **7 distinct Oromo audio corpora** locally. Prepared test WAVs are copies/subsets of some of these—not extra datasets.
+There are **9 named Oromo audio source collections** downloaded locally. Prepared test WAVs are copies/subsets of some of these—not extra datasets. Afrivoice's labeled split counts exactly match WAXAL v2.0, so it is not yet safe to count it as independent labeled volume.
 
 | # | Dataset and kind | Source and published size | Local location |
 | --- | --- | --- | --- |
@@ -15,15 +15,23 @@ There are **7 distinct Oromo audio corpora** locally. Prepared test WAVs are cop
 | 5 | **Open Bible Oromo** — verse-aligned read speech/text | [AfriSpeech Open Bible](https://huggingface.co/datasets/AfriSpeech/open-bible-speech-african); 28,892 train and 1,521 test rows, about 98 hours total | `data/audio/source/afrispeech-open-bible-oromo/`; 35 Parquet shards, about 27.7 GB |
 | 6 | **FLEURS Oromo (`om_et`)** — parallel/read-speech ASR | [Google FLEURS](https://huggingface.co/datasets/google/fleurs); 1,701 train, 19 validation, 41 test | `data/audio/source/fleurs-om-et/`; 3 Parquet shards, about 1.57 GB |
 | 7 | **Mendeley 17-hour Oromo TTS corpus** — one male reader, paired audio/text | [Mendeley original](https://data.mendeley.com/datasets/mpy85ns82z/1) / [Hugging Face mirror](https://huggingface.co/datasets/b1n1yam/afaan-oromo-tts); 8,076 clips, about 17 hours | `data/audio/source/mendeley-oromo-tts/`; 9 Parquet shards, about 2.7 GB |
+| 8 | **Mendeley 3-hour Oromo TTS corpus** — WAVs and text sidecars, no official split | [Mendeley original](https://data.mendeley.com/datasets/hnvkvj589y/1); 1,224 clips, 3 h 11 min, CC-BY-4.0 | `data/audio/source/mendeley-oromo-tts-3h/`; ZIP plus extracted `wavs/`, `text/`, `metadata.csv`; about 2.7 GB |
+| 9 | **Afrivoice Ethiopia Oromo** — scripted, unscripted, and Expert audio with manifests | [Digital Umuganda Afrivoice](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia); authenticated Oromo subset: 118,243 manifest rows (~604 h); 45,045 labeled rows (~222 h) | `data/audio/source/afrivoice-ethiopia-om/om/`; selected Hub files, about 33 GB; audio tarballs/manifests only |
 
-The three new source folders are pinned and include local `SOURCE.md` provenance notes. Everything under `data/audio/` is Git-ignored; no audio files were pushed. The new source downloads are Parquet containing embedded audio and metadata, not decoded WAV collections.
+The source folders are pinned and include local `SOURCE.md` provenance notes. Everything under `data/audio/` is Git-ignored; no audio files were pushed. Formats include Parquet, JSONL manifests with compressed tar audio, and ZIP/WAV/text files.
 
 ### Not downloaded / not extra datasets
 
 - [OpenSLR Sagalee](https://openslr.org/157/) and Dataset.ET are already present as full pinned sources; their links do not add new audio here.
-- The original [Afrivoice Ethiopia](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia) repository requires login and acceptance of its access conditions. They were not accepted.
-- The separate [Mendeley 3-hour TTS set](https://data.mendeley.com/datasets/hnvkvj589y/1) is a promising small supplement (1,224 clips / 3 h 11 min, CC-BY-4.0), but the public page did not expose its files, so its audio/transcript layout remains unverified and it is not downloaded.
+- Afrivoice was downloaded using the user's fine-grained read token; the token was not copied into Git. Its labeled split counts exactly match WAXAL v2.0 (38,185 / 3,078 / 3,782). This is a strong duplication warning, not an exact text/audio hash audit.
+- The 3-hour Mendeley archive has 1,224 WAVs, 1,224 text files, and 1,224 pipe-delimited metadata rows; all IDs match. WAV headers are mixed 44.1/22.05 kHz, mono/stereo. The publisher names four volunteers, but filenames have 11 `LJ...` prefixes and the metadata has no speaker field, so speaker IDs are unresolved.
 - Addis AI's Sagalee entry is a mirror. Its [Waxal Oromo TTS merged listing](https://huggingface.co/datasets/b1n1yam/waxal-orm-tts-merged) points to `google/WaxalNLP` `orm_asr`; it is WAXAL-derived, not new independent audio.
+
+### Afrivoice measured splits and WAXAL warning
+
+The local Oromo manifests total 118,243 records and about 603.99 hours. Train has 107,098 rows / 548.91 hours, including 38,185 labeled rows / 189.59 hours. Dev has 5,645 rows / 27.52 hours, including 3,078 labeled rows / 14.43 hours. Test has 5,500 rows / 27.56 hours, including 3,782 labeled rows / 18.23 hours. Speaker IDs are disjoint across these root splits (512 / 23 / 24 unique IDs). The source card reports one more general-unscripted row than the downloaded manifests (65,555 vs. 65,554).
+
+The labeled Afrivoice counts by split exactly equal WAXAL v2.0's labeled counts. This is a strong duplication warning, but not yet an exact content match. Do not count Afrivoice's labeled hours as independent of WAXAL until an exact ID/text/audio audit is done.
 
 ## 1. What the Afrivoice labels mean
 

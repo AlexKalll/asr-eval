@@ -1,6 +1,16 @@
 # Public Afaan Oromo speech data: survey and fine-tuning plan
 
-**Checked:** 2026-12-21. Counts, durations, and licenses are publisher/Hugging Face claims unless noted otherwise. New local source files are pinned and organized under the Git-ignored `data/audio/source/`; they have not yet been overlap-audited or used for training.
+## Follow-up intake — 2026-12-25
+
+This update supersedes earlier lines below that said Afrivoice and the 3-hour Mendeley dataset were not downloaded. The Afrivoice Oromo subset is now local at `data/audio/source/afrivoice-ethiopia-om/om/`; its fine-grained read-token access succeeded. Local manifests contain 118,243 rows, 45,045 with `script` or `transcription`. The labeled split counts exactly match WAXAL v2.0 (38,185 train / 3,078 dev / 3,782 test), a strong duplication warning that still needs a direct ID/text/audio audit.
+
+The 3-hour Mendeley version-1 ZIP is downloaded and extracted under `data/audio/source/mendeley-oromo-tts-3h/`. It contains 1,224 matching WAV/text/metadata IDs. WAV headers are mixed 44.1/22.05 kHz and mono/stereo; the publisher names four volunteers, but 11 filename prefixes appear and the metadata has no speaker column, so the speaker mapping is unverified. Both new source folders have local `SOURCE.md` notes. No training or overlap audit has been run on these additions.
+
+Local Afrivoice split details: train 107,098 rows / 548.91 h (38,185 labeled / 189.59 h); dev 5,645 / 27.52 h (3,078 labeled / 14.43 h); test 5,500 / 27.56 h (3,782 labeled / 18.23 h). The 559 `voice_creator_id`s are disjoint across these root splits. WAXAL v2.0 has exactly the same labeled row counts by split; exact content duplication is not yet proven.
+
+The Mendeley 3-hour archive passed ZIP CRC checks; its 1,224 WAVs, 1,224 text files, and 1,224 metadata IDs match. The outer archive SHA-256 is `c3c0444236e41734ba5febeee663cb06a4575eaeff7a6b4d5f510dfee2cec5dd`. These new sources are pinned/local under Git-ignored `data/audio/source/`; no training or exact overlap audit has been run.
+
+**Original survey checked:** 2026-12-21. Counts, durations, and licenses are publisher/Hugging Face claims unless noted otherwise.
 
 ## Bottom line
 
@@ -46,7 +56,7 @@ Recommended procedure:
 2. Run inference only on untranscribed unscripted rows. Treat these outputs as pseudo-labels, confidence-filter them, and manually review a sample (or all training candidates where possible) before recycling them into training.
 3. Keep held-out speakers and all evaluation audio out of both fine-tuning and pseudo-label selection. Because WAXAL's Oromo data is credited to Digital Umuganda and the Professor card flags possible common Afrivoice provenance, do not treat WAXAL test results as independent after training on Afrivoice-derived material.
 
-The original [Afrivoice Ethiopia repository](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia) asks users to sign in and accept its access conditions. We have not accepted those conditions or downloaded its contents.
+The original [Afrivoice Ethiopia repository](https://huggingface.co/datasets/DigitalUmuganda/Afrivoice_Ethiopia) is access-controlled. Authenticated read succeeded, and only Oromo audio tarballs/manifests were downloaded to `data/audio/source/afrivoice-ethiopia-om/`; the token was not copied into Git.
 
 ## Related releases: treat as one source family until proven otherwise
 
